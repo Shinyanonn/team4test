@@ -1,30 +1,30 @@
 """
-数据库查询模块
-改进版本 - 包含输入验证、错误处理和更丰富的查询功能
+データベースクエリモジュール
+改良版 - 入力検証、エラーハンドリング、より豊富なクエリ機能を含む
 """
 import logging
 from typing import List, Dict, Optional, Any
 from Database.database import DatabaseManager
 from Database.config import MAX_USERNAME_LENGTH
 
-# 配置日志
+# ログ設定
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 class QueryService:
-    """数据查询服务类"""
+    """データクエリサービスクラス"""
     
     def __init__(self):
         self.db_manager = DatabaseManager()
     
     def _validate_id(self, id_value: Any, id_name: str) -> int:
-        """验证ID参数"""
+        """IDパラメータを検証"""
         if not isinstance(id_value, int) or id_value <= 0:
-            raise ValueError(f"{id_name} 必须是正整数")
+            raise ValueError(f"{id_name} は正の整数である必要があります")
         return id_value
     
     def get_all_hotels(self, include_closed: bool = False) -> List[Dict]:
-        """获取所有酒店信息"""
+        """全てのホテル情報を取得"""
         try:
             if include_closed:
                 query = """
@@ -59,17 +59,17 @@ class QueryService:
                 }
                 hotels.append(hotel)
             
-            logger.info(f"获取到 {len(hotels)} 个酒店")
+            logger.info(f"{len(hotels)} 件のホテルを取得しました")
             return hotels
             
         except Exception as e:
-            logger.error(f"获取酒店列表失败: {e}")
+            logger.error(f"ホテル一覧取得失敗: {e}")
             raise
     
     def get_hotel_by_id(self, hotel_id: int) -> Optional[Dict]:
-        """根据ID获取单个酒店信息"""
+        """IDに基づいて単一のホテル情報を取得"""
         try:
-            self._validate_id(hotel_id, "酒店ID")
+            self._validate_id(hotel_id, "ホテルID")
             
             query = """
             SELECT h.*, u.username as owner_name 
@@ -99,13 +99,13 @@ class QueryService:
             return hotel
             
         except Exception as e:
-            logger.error(f"获取酒店信息失败 (ID: {hotel_id}): {e}")
+            logger.error(f"ホテル情報取得失敗 (ID: {hotel_id}): {e}")
             raise
     
     def get_comments_by_hotel(self, hotel_id: int, include_user_info: bool = True) -> List[Dict]:
-        """获取指定酒店的所有评论"""
+        """指定されたホテルの全てのコメントを取得"""
         try:
-            self._validate_id(hotel_id, "酒店ID")
+            self._validate_id(hotel_id, "ホテルID")
             
             if include_user_info:
                 query = """
@@ -141,17 +141,17 @@ class QueryService:
                 
                 comments.append(comment)
             
-            logger.info(f"获取到酒店 {hotel_id} 的 {len(comments)} 条评论")
+            logger.info(f"ホテル {hotel_id} の {len(comments)} 件のコメントを取得しました")
             return comments
             
         except Exception as e:
-            logger.error(f"获取酒店评论失败 (酒店ID: {hotel_id}): {e}")
+            logger.error(f"ホテルコメント取得失敗 (ホテルID: {hotel_id}): {e}")
             raise
     
     def get_user_comments(self, user_id: int) -> List[Dict]:
-        """获取指定用户的所有评论"""
+        """指定されたユーザーの全てのコメントを取得"""
         try:
-            self._validate_id(user_id, "用户ID")
+            self._validate_id(user_id, "ユーザーID")
             
             query = """
             SELECT c.*, h.hotel_name 
@@ -176,18 +176,18 @@ class QueryService:
                 }
                 comments.append(comment)
             
-            logger.info(f"获取到用户 {user_id} 的 {len(comments)} 条评论")
+            logger.info(f"ユーザー {user_id} の {len(comments)} 件のコメントを取得しました")
             return comments
             
         except Exception as e:
-            logger.error(f"获取用户评论失败 (用户ID: {user_id}): {e}")
+            logger.error(f"ユーザーコメント取得失敗 (ユーザーID: {user_id}): {e}")
             raise
     
     def search_hotels_by_name(self, keyword: str) -> List[Dict]:
-        """根据名称搜索酒店"""
+        """名前でホテルを検索"""
         try:
             if not keyword or len(keyword.strip()) < 2:
-                raise ValueError("搜索关键词至少需要2个字符")
+                raise ValueError("検索キーワードは少なくとも2文字必要です")
             
             keyword = f"%{keyword.strip()}%"
             query = """
@@ -214,24 +214,24 @@ class QueryService:
                 }
                 hotels.append(hotel)
             
-            logger.info(f"搜索到 {len(hotels)} 个匹配的酒店")
+            logger.info(f"{len(hotels)} 件のマッチするホテルを検索しました")
             return hotels
             
         except Exception as e:
-            logger.error(f"搜索酒店失败 (关键词: {keyword}): {e}")
+            logger.error(f"ホテル検索失敗 (キーワード: {keyword}): {e}")
             raise
     
     def get_hotel_statistics(self, hotel_id: int) -> Dict:
-        """获取酒店统计信息"""
+        """ホテル統計情報を取得"""
         try:
-            self._validate_id(hotel_id, "酒店ID")
+            self._validate_id(hotel_id, "ホテルID")
             
-            # 检查酒店是否存在
+            # ホテルの存在確認
             hotel = self.get_hotel_by_id(hotel_id)
             if not hotel:
-                raise ValueError(f"酒店 {hotel_id} 不存在")
+                raise ValueError(f"ホテル {hotel_id} は存在しません")
             
-            # 获取评论统计
+            # コメント統計を取得
             stats_query = """
             SELECT 
                 COUNT(*) as total_comments,
@@ -254,7 +254,7 @@ class QueryService:
                 'negative_comments': stats['negative_comments'] or 0
             }
             
-            # 计算正面评价比例
+            # ポジティブ評価比率を計算
             total = statistics['total_comments']
             if total > 0:
                 statistics['positive_ratio'] = round((statistics['positive_comments'] / total) * 100, 1)
@@ -264,34 +264,34 @@ class QueryService:
             return statistics
             
         except Exception as e:
-            logger.error(f"获取酒店统计失败 (酒店ID: {hotel_id}): {e}")
+            logger.error(f"ホテル統計取得失敗 (ホテルID: {hotel_id}): {e}")
             raise
 
 def main():
-    """演示查询功能"""
+    """クエリ機能のデモンストレーション"""
     try:
         query_service = QueryService()
         
-        print("=== 所有开放的酒店 ===")
+        print("=== 営業中の全ホテル ===")
         hotels = query_service.get_all_hotels()
         for hotel in hotels:
-            print(f"酒店: {hotel['hotel_name']}, 地址: {hotel['address']}, 状态: {'营业' if hotel['is_open'] else '关闭'}")
+            print(f"ホテル: {hotel['hotel_name']}, 住所: {hotel['address']}, 状態: {'営業中' if hotel['is_open'] else '閉店'}")
         
         if hotels:
             hotel_id = hotels[0]['hotel_id']
-            print(f"\n=== 酒店 {hotel_id} 的评论 ===")
+            print(f"\n=== ホテル {hotel_id} のコメント ===")
             comments = query_service.get_comments_by_hotel(hotel_id)
             for comment in comments:
-                print(f"用户: {comment['username']}, 评分: {comment['rating']}, 内容: {comment['content']}")
+                print(f"ユーザー: {comment['username']}, 評価: {comment['rating']}, 内容: {comment['content']}")
             
-            print(f"\n=== 酒店 {hotel_id} 的统计信息 ===")
+            print(f"\n=== ホテル {hotel_id} の統計情報 ===")
             stats = query_service.get_hotel_statistics(hotel_id)
-            print(f"总评论数: {stats['total_comments']}")
-            print(f"平均评分: {stats['average_rating']}")
-            print(f"正面评价率: {stats['positive_ratio']}%")
+            print(f"総コメント数: {stats['total_comments']}")
+            print(f"平均評価: {stats['average_rating']}")
+            print(f"ポジティブ評価率: {stats['positive_ratio']}%")
         
     except Exception as e:
-        print(f"查询演示失败: {e}")
+        print(f"クエリデモンストレーション失敗: {e}")
 
 if __name__ == "__main__":
     main()

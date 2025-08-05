@@ -1,6 +1,6 @@
 """
-数据库创建和初始化模块
-改进版本 - 包含安全性、错误处理和更好的数据库设计
+データベース作成・初期化モジュール
+改良版 - セキュリティ、エラーハンドリング、より良いデータベース設計を含む
 """
 import hashlib
 import os
@@ -9,18 +9,18 @@ from datetime import datetime
 from Database.database import DatabaseManager
 from Database.config import SALT_LENGTH, HASH_ITERATIONS
 
-# 配置日志
+# ログ設定
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 class DatabaseCreator:
-    """数据库创建和初始化类"""
+    """データベース作成・初期化クラス"""
     
     def __init__(self):
         self.db_manager = DatabaseManager()
     
     def hash_password(self, password: str, salt: bytes = None) -> tuple:
-        """安全的密码哈希函数"""
+        """安全なパスワードハッシュ関数"""
         if salt is None:
             salt = os.urandom(SALT_LENGTH)
         
@@ -31,17 +31,17 @@ class DatabaseCreator:
         return salt, hashed
     
     def create_tables(self):
-        """创建所有数据库表，包含外键约束"""
-        logger.info("开始创建数据库表...")
+        """全てのデータベーステーブルを作成、外部キー制約を含む"""
+        logger.info("データベーステーブルの作成を開始...")
         
         try:
             with self.db_manager.get_connection() as conn:
                 cursor = conn.cursor()
                 
-                # 启用外键约束
+                # 外部キー制約を有効化
                 cursor.execute("PRAGMA foreign_keys = ON")
                 
-                # 创建 user 表（先创建，因为其他表依赖它）
+                # userテーブルを作成（他のテーブルが依存するため最初に作成）
                 cursor.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,7 +54,7 @@ class DatabaseCreator:
                 )
                 """)
                 
-                # 创建 hotel 表
+                # hotelテーブルを作成
                 cursor.execute("""
                 CREATE TABLE IF NOT EXISTS hotels (
                     hotel_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,7 +70,7 @@ class DatabaseCreator:
                 )
                 """)
                 
-                # 创建 comment 表
+                # commentテーブルを作成
                 cursor.execute("""
                 CREATE TABLE IF NOT EXISTS comments (
                     comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,29 +86,29 @@ class DatabaseCreator:
                 )
                 """)
                 
-                # 创建索引以提高查询性能
+                # クエリパフォーマンス向上のためのインデックス作成
                 cursor.execute("CREATE INDEX IF NOT EXISTS idx_hotel_owner ON hotels (owner_id)")
                 cursor.execute("CREATE INDEX IF NOT EXISTS idx_comment_hotel ON comments (hotel_id)")
                 cursor.execute("CREATE INDEX IF NOT EXISTS idx_comment_user ON comments (user_id)")
                 cursor.execute("CREATE INDEX IF NOT EXISTS idx_username ON users (username)")
                 
                 conn.commit()
-                logger.info("数据库表创建成功")
+                logger.info("データベーステーブルの作成完了")
                 
         except Exception as e:
-            logger.error(f"创建数据库表失败: {e}")
+            logger.error(f"データベーステーブル作成失敗: {e}")
             raise
     
     def insert_test_data(self):
-        """插入测试数据（使用加密密码）"""
-        logger.info("开始插入测试数据...")
+        """テストデータの挿入（暗号化パスワードを使用）"""
+        logger.info("テストデータの挿入を開始...")
         
         try:
-            # 创建测试用户
+            # テストユーザーを作成
             alice_salt, alice_hash = self.hash_password("secure123")
             bob_salt, bob_hash = self.hash_password("owner456")
             
-            # 插入用户
+            # ユーザーを挿入
             alice_id = self.db_manager.execute_insert(
                 "INSERT INTO users (username, password_hash, password_salt, is_owner) VALUES (?, ?, ?, ?)",
                 ('Alice', alice_hash, alice_salt, 0)
@@ -119,7 +119,7 @@ class DatabaseCreator:
                 ('Bob', bob_hash, bob_salt, 1)
             )
             
-            # 插入酒店
+            # ホテルを挿入
             hotel1_id = self.db_manager.execute_insert(
                 "INSERT INTO hotels (hotel_name, address, latitude, longitude, owner_id, is_open) VALUES (?, ?, ?, ?, ?, ?)",
                 ('〇〇銭湯', '東京都渋谷区1-1-1', 35.6581, 139.7017, bob_id, 1)
@@ -130,7 +130,7 @@ class DatabaseCreator:
                 ('△△ホテル', '東京都新宿区2-2-2', 35.6895, 139.6917, bob_id, 0)
             )
             
-            # 插入评论
+            # コメントを挿入
             self.db_manager.execute_insert(
                 "INSERT INTO comments (content, hotel_id, user_id, rating, is_positive) VALUES (?, ?, ?, ?, ?)",
                 ('お湯が熱くて気持ちいい！とても良い体験でした。', hotel1_id, alice_id, 5, 1)
@@ -141,53 +141,53 @@ class DatabaseCreator:
                 ('混んでいて入れなかった。残念です。', hotel2_id, alice_id, 2, 0)
             )
             
-            logger.info("测试数据插入成功")
+            logger.info("テストデータの挿入完了")
             
         except Exception as e:
-            logger.error(f"插入测试数据失败: {e}")
+            logger.error(f"テストデータ挿入失敗: {e}")
             raise
     
     def verify_database(self):
-        """验证数据库是否正确创建"""
-        logger.info("验证数据库结构...")
+        """データベースが正しく作成されたかを検証"""
+        logger.info("データベース構造を検証中...")
         
         try:
-            # 检查表是否存在
+            # テーブルの存在確認
             tables = ['users', 'hotels', 'comments']
             for table in tables:
                 if not self.db_manager.table_exists(table):
-                    raise Exception(f"表 {table} 不存在")
+                    raise Exception(f"テーブル {table} が存在しません")
             
-            # 检查数据是否插入
+            # データが挿入されているか確認
             user_count = self.db_manager.execute_query("SELECT COUNT(*) as count FROM users")[0]['count']
             hotel_count = self.db_manager.execute_query("SELECT COUNT(*) as count FROM hotels")[0]['count']
             comment_count = self.db_manager.execute_query("SELECT COUNT(*) as count FROM comments")[0]['count']
             
-            logger.info(f"数据库验证成功: {user_count} 用户, {hotel_count} 酒店, {comment_count} 评论")
+            logger.info(f"データベース検証成功: {user_count} ユーザー, {hotel_count} ホテル, {comment_count} コメント")
             
         except Exception as e:
-            logger.error(f"数据库验证失败: {e}")
+            logger.error(f"データベース検証失敗: {e}")
             raise
 
 def main():
-    """主函数"""
+    """メイン関数"""
     try:
         creator = DatabaseCreator()
         
-        # 创建表
+        # テーブル作成
         creator.create_tables()
         
-        # 插入测试数据
+        # テストデータ挿入
         creator.insert_test_data()
         
-        # 验证数据库
+        # データベース検証
         creator.verify_database()
         
-        print("✅ 数据库创建和初始化完成！")
+        print("✅ データベース作成・初期化完了！")
         
     except Exception as e:
-        print(f"❌ 数据库创建失败: {e}")
-        logger.error(f"数据库创建失败: {e}")
+        print(f"❌ データベース作成失敗: {e}")
+        logger.error(f"データベース作成失敗: {e}")
 
 if __name__ == "__main__":
     main()
