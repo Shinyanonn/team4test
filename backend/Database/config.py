@@ -1,0 +1,21 @@
+"""
+配置文件
+"""
+import os
+
+# 数据库配置
+DATABASE_PATH = "bath_app.db"
+
+# 安全配置
+SALT_LENGTH = 32
+HASH_ITERATIONS = 100000
+
+# 日志配置
+LOG_LEVEL = "INFO"
+LOG_FILE = "app.log"
+
+# 数据验证配置
+MAX_USERNAME_LENGTH = 50
+MAX_PASSWORD_LENGTH = 128
+MAX_COMMENT_LENGTH = 500
+MAX_HOTEL_NAME_LENGTH = 100
